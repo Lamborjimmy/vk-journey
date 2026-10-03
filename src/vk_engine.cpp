@@ -46,18 +46,21 @@ void VulkanEngine::init()
 
 void VulkanEngine::init_vulkan()
 {
+    // create instance builder
     vkb::InstanceBuilder builder;
     auto inst_ret = builder.set_app_name("Vulkan App")
                         .request_validation_layers(bUseValidationLayers)
                         .use_default_debug_messenger()
                         .require_api_version(1, 3, 0)
                         .build();
+    // assign instance
     vkb::Instance vkb_inst = inst_ret.value();
     _instance = vkb_inst.instance;
     _debug_messenger = vkb_inst.debug_messenger;
 
     SDL_Vulkan_CreateSurface(_window, _instance, &_surface);
 
+    // create physical device features
     VkPhysicalDeviceVulkan13Features features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
     features.dynamicRendering = true;
     features.synchronization2 = true;
@@ -66,6 +69,7 @@ void VulkanEngine::init_vulkan()
     features12.bufferDeviceAddress = true;
     features12.descriptorIndexing = true;
 
+    // assign physical device
     vkb::PhysicalDeviceSelector selector{vkb_inst};
     vkb::PhysicalDevice physicalDevice = selector
                                              .set_minimum_version(1, 3)
@@ -75,6 +79,7 @@ void VulkanEngine::init_vulkan()
                                              .select()
                                              .value();
 
+    // assign device
     vkb::DeviceBuilder deviceBuilder{physicalDevice};
     vkb::Device vkbDevice = deviceBuilder.build().value();
 
@@ -86,6 +91,7 @@ void VulkanEngine::init_vulkan()
 
 void VulkanEngine::create_swapchain(uint32_t width, uint32_t height)
 {
+    // create swapchain builder
     vkb::SwapchainBuilder swapchainBuilder{_chosenGPU, _device, _surface};
     _swapchainImageFormat = VK_FORMAT_B8G8R8A8_UNORM;
     vkb::Swapchain vkbSwapchain = swapchainBuilder
@@ -95,6 +101,7 @@ void VulkanEngine::create_swapchain(uint32_t width, uint32_t height)
                                       .add_image_usage_flags(VK_IMAGE_USAGE_TRANSFER_DST_BIT)
                                       .build()
                                       .value();
+    // assign swapchain and images
     _swapchainExtent = vkbSwapchain.extent;
     _swapchain = vkbSwapchain.swapchain;
     _swapchainImages = vkbSwapchain.get_images().value();
@@ -115,26 +122,32 @@ void VulkanEngine::init_swapchain()
 
 void VulkanEngine::init_commands()
 {
+    // create command pool info
     VkCommandPoolCreateInfo commandPoolInfo = vkinit::command_pool_create_info(_graphicsQueueFamily, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
     for (int i = 0; i < FRAME_OVERLAP; i++)
     {
+        // create command pool
         VK_CHECK(vkCreateCommandPool(_device, &commandPoolInfo, nullptr, &_frames[i]._commandPool));
 
         VkCommandBufferAllocateInfo cmdAllocInfo = vkinit::command_buffer_allocate_info(_frames[i]._commandPool, 1);
 
+        // allocate command buffers from pool
         VK_CHECK(vkAllocateCommandBuffers(_device, &cmdAllocInfo, &_frames[i]._mainCommandBuffer));
     }
 }
 
 void VulkanEngine::init_sync_structures()
 {
+    // create fence and semaphores info
     VkFenceCreateInfo fenceCreateInfo = vkinit::fence_create_info(VK_FENCE_CREATE_SIGNALED_BIT);
     VkSemaphoreCreateInfo semaphoreCreateInfo = vkinit::semaphore_create_info();
 
     for (int i = 0; i < FRAME_OVERLAP; i++)
     {
+        // create fence
         VK_CHECK(vkCreateFence(_device, &fenceCreateInfo, nullptr, &_frames[i]._renderFence));
 
+        // create semaphore
         VK_CHECK(vkCreateSemaphore(_device, &semaphoreCreateInfo, nullptr, &_frames[i]._swapchainSemaphore));
         VK_CHECK(vkCreateSemaphore(_device, &semaphoreCreateInfo, nullptr, &_frames[i]._renderSemaphore));
     }
@@ -169,39 +182,51 @@ void VulkanEngine::cleanup()
 
 void VulkanEngine::draw()
 {
+    // setup fence
     VK_CHECK(vkWaitForFences(_device, 1, &get_current_frame()._renderFence, true, 1000000000));
     VK_CHECK(vkResetFences(_device, 1, &get_current_frame()._renderFence));
 
+    // set image index
     uint32_t swapchainImageIndex;
     VK_CHECK(vkAcquireNextImageKHR(_device, _swapchain, 1000000000, get_current_frame()._swapchainSemaphore, nullptr, &swapchainImageIndex));
 
+    // get command buffer and reset it
     VkCommandBuffer cmd = get_current_frame()._mainCommandBuffer;
 
     VK_CHECK(vkResetCommandBuffer(cmd, 0));
 
+    // get command buffer info and start command buffer
     VkCommandBufferBeginInfo cmdBeginInfo = vkinit::command_buffer_begin_info(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
 
     VK_CHECK(vkBeginCommandBuffer(cmd, &cmdBeginInfo));
 
+    // transition image to general layout
     vkutil::transition_image(cmd, _swapchainImages[swapchainImageIndex], VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
 
+    // set color
     VkClearColorValue clearValue;
     float flash = std::abs(std::sin(_frameNumber / 120.0f));
     clearValue = {{0.0f, 0.0f, flash, 1.0f}};
 
+    // add command to change color
     VkImageSubresourceRange clearRange = vkinit::image_subresource_range(VK_IMAGE_ASPECT_COLOR_BIT);
     vkCmdClearColorImage(cmd, _swapchainImages[swapchainImageIndex], VK_IMAGE_LAYOUT_GENERAL, &clearValue, 1, &clearRange);
+    // transition image to present
     vkutil::transition_image(cmd, _swapchainImages[swapchainImageIndex], VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 
+    // end command buffer
     VK_CHECK(vkEndCommandBuffer(cmd));
 
+    // create submit infos
     VkCommandBufferSubmitInfo cmdInfo = vkinit::command_buffer_submit_info(cmd);
     VkSemaphoreSubmitInfo waitInfo = vkinit::semaphore_submit_info(VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR, get_current_frame()._swapchainSemaphore);
     VkSemaphoreSubmitInfo signalInfo = vkinit::semaphore_submit_info(VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT, get_current_frame()._renderSemaphore);
 
+    // submit info and graphics queue
     VkSubmitInfo2 submit = vkinit::submit_info(&cmdInfo, &signalInfo, &waitInfo);
     VK_CHECK(vkQueueSubmit2(_graphicsQueue, 1, &submit, get_current_frame()._renderFence));
 
+    // set present info
     VkPresentInfoKHR presentInfo = {};
     presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
     presentInfo.pNext = nullptr;
@@ -212,6 +237,7 @@ void VulkanEngine::draw()
     presentInfo.waitSemaphoreCount = 1;
     presentInfo.pImageIndices = &swapchainImageIndex;
 
+    // present graphics queue to the screen
     VK_CHECK(vkQueuePresentKHR(_graphicsQueue, &presentInfo));
     _frameNumber++;
 }
