@@ -20,12 +20,39 @@
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
 
-
-#define VK_CHECK(x)                                                     \
-    do {                                                                \
-        VkResult err = x;                                               \
-        if (err) {                                                      \
+#define VK_CHECK(x)                                                          \
+    do                                                                       \
+    {                                                                        \
+        VkResult err = x;                                                    \
+        if (err)                                                             \
+        {                                                                    \
             fmt::println("Detected Vulkan error: {}", string_VkResult(err)); \
-            abort();                                                    \
-        }                                                               \
+            abort();                                                         \
+        }                                                                    \
     } while (0)
+
+struct AllocatedImage
+{
+    VkImage image;
+    VkImageView imageView;
+    VmaAllocation allocation;
+    VkExtent3D imageExtent;
+    VkFormat imageFormat;
+};
+
+struct DeletionQueue
+{
+    std::deque<std::function<void()>> deletors;
+    void push_function(std::function<void()> &&function)
+    {
+        deletors.push_back(function);
+    }
+    void flush()
+    {
+        for (auto it = deletors.rbegin(); it != deletors.rend(); it++)
+        {
+            (*it)();
+        }
+        deletors.clear();
+    }
+};

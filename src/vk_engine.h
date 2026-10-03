@@ -11,17 +11,21 @@ struct FrameData
 	VkCommandBuffer _mainCommandBuffer;
 	VkSemaphore _swapchainSemaphore, _renderSemaphore;
 	VkFence _renderFence;
+	DeletionQueue _deletionQueue;
 };
 constexpr unsigned int FRAME_OVERLAP = 2;
 
 class VulkanEngine
 {
 public:
+	VmaAllocator _allocator;
+
 	FrameData _frames[FRAME_OVERLAP];
 	FrameData &get_current_frame() { return _frames[_frameNumber % FRAME_OVERLAP]; }
 
 	VkQueue _graphicsQueue;
 	uint32_t _graphicsQueueFamily;
+	DeletionQueue _mainDeletionQueue;
 
 	bool _isInitialized{false};
 	int _frameNumber{0};
@@ -45,6 +49,9 @@ public:
 	std::vector<VkImageView> _swapchainImageViews;
 	VkExtent2D _swapchainExtent;
 
+	AllocatedImage _drawImage;
+	VkExtent2D _drawExtent;
+
 	// initializes everything in the engine
 	void init();
 
@@ -65,4 +72,5 @@ private:
 
 	void create_swapchain(uint32_t width, uint32_t height);
 	void destroy_swapchain();
+	void draw_background(VkCommandBuffer cmd);
 };
