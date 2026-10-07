@@ -14,6 +14,23 @@ struct FrameData
 	VkFence _renderFence;
 	DeletionQueue _deletionQueue;
 };
+
+struct ComputePushConstants
+{
+	glm::vec4 data1;
+	glm::vec4 data2;
+	glm::vec4 data3;
+	glm::vec4 data4;
+};
+
+struct ComputeEffect
+{
+	const char *name;
+	VkPipeline pipeline;
+	VkPipelineLayout layout;
+	ComputePushConstants data;
+};
+
 constexpr unsigned int FRAME_OVERLAP = 2;
 
 class VulkanEngine
@@ -30,6 +47,9 @@ public:
 
 	FrameData _frames[FRAME_OVERLAP];
 	FrameData &get_current_frame() { return _frames[_frameNumber % FRAME_OVERLAP]; }
+
+	std::vector<ComputeEffect> backgroundEffects;
+	int currentBackgroundEffect{0};
 
 	VkQueue _graphicsQueue;
 	uint32_t _graphicsQueueFamily;
@@ -60,6 +80,12 @@ public:
 	AllocatedImage _drawImage;
 	VkExtent2D _drawExtent;
 
+	VkFence _immFence;
+	VkCommandBuffer _immCommandBuffer;
+	VkCommandPool _immCommandPool;
+
+	void immediate_submit(std::function<void(VkCommandBuffer cmd)> &&function);
+
 	// initializes everything in the engine
 	void init();
 
@@ -71,6 +97,7 @@ public:
 
 	// run main loop
 	void run();
+	void draw_imgui(VkCommandBuffer cmd, VkImageView targetImageView);
 
 private:
 	void init_vulkan();
@@ -85,4 +112,6 @@ private:
 	void draw_background(VkCommandBuffer cmd);
 
 	void init_descriptors();
+
+	void init_imgui();
 };
