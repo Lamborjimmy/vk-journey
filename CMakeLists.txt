@@ -15,8 +15,11 @@ set (CMAKE_LIBRARY_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/bin")
 
 add_subdirectory(src)
 
-find_program(GLSL_VALIDATOR glslangValidator HINTS /usr/bin /usr/local/bin $ENV{VULKAN_SDK}/Bin/ $ENV{VULKAN_SDK}/Bin32/)
+find_program(GLSLC glslc HINTS /usr/bin /usr/local/bin $ENV{VULKAN_SDK}/Bin/ $ENV{VULKAN_SDK}/Bin32/)
 
+if(NOT GLSLC)
+    message(FATAL_ERROR "glslc not found! Please ensure the Vulkan SDK is installed and in your PATH.")
+endif()
 
 
 
@@ -33,12 +36,14 @@ foreach(GLSL ${GLSL_SOURCE_FILES})
   message(STATUS ${GLSL})
   add_custom_command(
     OUTPUT ${SPIRV}
-    COMMAND ${GLSL_VALIDATOR} -V ${GLSL} -o ${SPIRV}
-    DEPENDS ${GLSL})
+    COMMAND ${GLSLC} ${GLSL} -o ${SPIRV}
+    DEPENDS ${GLSL}
+    COMMENT "Compiling shader: ${FILE_NAME}"
+  )
   list(APPEND SPIRV_BINARY_FILES ${SPIRV})
 endforeach(GLSL)
 
 add_custom_target(
-    Shaders 
+    Shaders ALL
     DEPENDS ${SPIRV_BINARY_FILES}
     )
