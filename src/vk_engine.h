@@ -36,6 +36,8 @@ constexpr unsigned int FRAME_OVERLAP = 2;
 class VulkanEngine
 {
 public:
+	VkPipelineLayout _trianglePipelineLayout;
+	VkPipeline _trianglePipeline;
 	VkPipeline _gradientPipeline;
 	VkPipelineLayout _gradientPipelineLayout;
 
@@ -106,10 +108,12 @@ private:
 	void init_sync_structures();
 	void init_pipelines();
 	void init_background_pipelines();
+	void init_triangle_pipelines();
 
 	void create_swapchain(uint32_t width, uint32_t height);
 	void destroy_swapchain();
 	void draw_background(VkCommandBuffer cmd);
+	void draw_geometry(VkCommandBuffer cmd);
 
 	void init_descriptors();
 
