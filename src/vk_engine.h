@@ -5,6 +5,7 @@
 
 #include <vk_types.h>
 #include <vk_descriptors.h>
+#include <vk_loader.h>
 
 struct FrameData
 {
@@ -38,10 +39,7 @@ class VulkanEngine
 public:
 	VkPipelineLayout _meshPipelineLayout;
 	VkPipeline _meshPipeline;
-	GPUMeshBuffers rectangle;
 
-	VkPipelineLayout _trianglePipelineLayout;
-	VkPipeline _trianglePipeline;
 	VkPipeline _gradientPipeline;
 	VkPipelineLayout _gradientPipelineLayout;
 
@@ -84,11 +82,14 @@ public:
 	VkExtent2D _swapchainExtent;
 
 	AllocatedImage _drawImage;
+	AllocatedImage _depthImage;
 	VkExtent2D _drawExtent;
 
 	VkFence _immFence;
 	VkCommandBuffer _immCommandBuffer;
 	VkCommandPool _immCommandPool;
+
+	std::vector<std::shared_ptr<MeshAsset>> testMeshes;
 
 	void immediate_submit(std::function<void(VkCommandBuffer cmd)> &&function);
 
@@ -116,14 +117,12 @@ private:
 	void init_sync_structures();
 	void init_pipelines();
 	void init_background_pipelines();
-	void init_triangle_pipelines();
 	void init_mesh_pipeline();
 
 	void create_swapchain(uint32_t width, uint32_t height);
 	void destroy_swapchain();
 	void draw_background(VkCommandBuffer cmd);
 	void draw_geometry(VkCommandBuffer cmd);
-	void init_default_data();
 
 	void init_descriptors();
 
