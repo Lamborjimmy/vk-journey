@@ -51,7 +51,7 @@ void VulkanEngine::init()
     init_descriptors();
     init_pipelines();
     init_imgui();
-    testMeshes = loadGltfMeshes(this, "..\\..\\assets\\basicmesh.glb").value();
+    testMeshes = loadGltfMeshes(this, ENGINE_ROOT_PATH "\\assets\\basicmesh.glb").value();
     // everything went fine
     _isInitialized = true;
 }
@@ -190,9 +190,12 @@ void VulkanEngine::init_swapchain()
 
     VK_CHECK(vkCreateImageView(_device, &dview_info, nullptr, &_depthImage.imageView));
     _mainDeletionQueue.push_function([=]()
-                                     {
-        vkDestroyImageView(_device, _drawImage.imageView, nullptr);
-        vmaDestroyImage(_allocator, _drawImage.image, _drawImage.allocation); });
+        {
+            vkDestroyImageView(_device, _drawImage.imageView, nullptr);
+            vmaDestroyImage(_allocator, _drawImage.image, _drawImage.allocation);
+
+            vkDestroyImageView(_device, _depthImage.imageView, nullptr);
+            vmaDestroyImage(_allocator, _depthImage.image, _depthImage.allocation); });
 }
 
 void VulkanEngine::init_commands()
@@ -297,13 +300,13 @@ void VulkanEngine::init_background_pipelines()
     VK_CHECK(vkCreatePipelineLayout(_device, &computeLayout, nullptr, &_gradientPipelineLayout));
 
     VkShaderModule gradientShader;
-    if (!vkutil::load_shader_module("../../shaders/gradient_color.comp.spv", _device, &gradientShader))
+    if (!vkutil::load_shader_module(ENGINE_ROOT_PATH "/shaders/gradient_color.comp.spv", _device, &gradientShader))
     {
         fmt::print("Error when building the compute shader \n");
     }
 
     VkShaderModule skyShader;
-    if (!vkutil::load_shader_module("../../shaders/sky.comp.spv", _device, &skyShader))
+    if (!vkutil::load_shader_module(ENGINE_ROOT_PATH "/shaders/sky.comp.spv", _device, &skyShader))
     {
         fmt::print("Error when building the compute shader \n");
     }
@@ -345,7 +348,7 @@ void VulkanEngine::init_background_pipelines()
 
     vkDestroyShaderModule(_device, gradientShader, nullptr);
     vkDestroyShaderModule(_device, skyShader, nullptr);
-    _mainDeletionQueue.push_function([&]()
+    _mainDeletionQueue.push_function([=]()
                                      {
         vkDestroyPipelineLayout(_device, _gradientPipelineLayout, nullptr);
         vkDestroyPipeline(_device, sky.pipeline, nullptr);
@@ -355,7 +358,7 @@ void VulkanEngine::init_background_pipelines()
 void VulkanEngine::init_mesh_pipeline()
 {
     VkShaderModule triangleFragShader;
-    if (!vkutil::load_shader_module("../../shaders/colored_triangle.frag.spv", _device, &triangleFragShader))
+    if (!vkutil::load_shader_module(ENGINE_ROOT_PATH "/shaders/colored_triangle.frag.spv", _device, &triangleFragShader))
     {
         fmt::print("Error when building the triangle fragment shader module");
     }
@@ -365,7 +368,7 @@ void VulkanEngine::init_mesh_pipeline()
     }
 
     VkShaderModule triangleVertexShader;
-    if (!vkutil::load_shader_module("../../shaders/colored_triangle_mesh.vert.spv", _device, &triangleVertexShader))
+    if (!vkutil::load_shader_module(ENGINE_ROOT_PATH "/shaders/colored_triangle_mesh.vert.spv", _device, &triangleVertexShader))
     {
         fmt::print("Error when building the triangle vertex shader module");
     }
@@ -400,7 +403,7 @@ void VulkanEngine::init_mesh_pipeline()
     _meshPipeline = pipelineBuilder.build_pipeline(_device);
     vkDestroyShaderModule(_device, triangleFragShader, nullptr);
     vkDestroyShaderModule(_device, triangleVertexShader, nullptr);
-    _mainDeletionQueue.push_function([&]()
+    _mainDeletionQueue.push_function([=]()
                                      {
 		vkDestroyPipelineLayout(_device, _meshPipelineLayout, nullptr);
 		vkDestroyPipeline(_device, _meshPipeline, nullptr); });
