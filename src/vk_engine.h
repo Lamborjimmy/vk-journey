@@ -14,6 +14,7 @@ struct FrameData
 	VkSemaphore _swapchainSemaphore, _renderSemaphore;
 	VkFence _renderFence;
 	DeletionQueue _deletionQueue;
+	DescriptorAllocatorGrowable _frameDescriptors;
 };
 
 struct ComputePushConstants
@@ -37,6 +38,10 @@ constexpr unsigned int FRAME_OVERLAP = 2;
 class VulkanEngine
 {
 public:
+	GPUSceneData sceneData;
+
+	VkDescriptorSetLayout _gpuSceneDataDescriptorLayout;
+
 	VkPipelineLayout _meshPipelineLayout;
 	VkPipeline _meshPipeline;
 
