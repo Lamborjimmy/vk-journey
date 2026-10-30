@@ -42,6 +42,7 @@ public:
 
 	VkDescriptorSetLayout _gpuSceneDataDescriptorLayout;
 
+
 	VkPipelineLayout _meshPipelineLayout;
 	VkPipeline _meshPipeline;
 
@@ -96,6 +97,16 @@ public:
 	VkCommandBuffer _immCommandBuffer;
 	VkCommandPool _immCommandPool;
 
+	AllocatedImage _whiteImage;
+	AllocatedImage _blackImage;
+	AllocatedImage _greyImage;
+	AllocatedImage _errorCheckerboardImage;
+
+	VkSampler _defaultSamplerLinear;
+	VkSampler _defaultSamplerNearest;
+
+	VkDescriptorSetLayout _singleImageDescriptorLayout;
+
 	std::vector<std::shared_ptr<MeshAsset>> testMeshes;
 
 	void immediate_submit(std::function<void(VkCommandBuffer cmd)> &&function);
@@ -117,6 +128,9 @@ public:
 	void run();
 	void draw_imgui(VkCommandBuffer cmd, VkImageView targetImageView);
 
+	AllocatedImage create_image(VkExtent3D size, VkFormat format, VkImageUsageFlags usage, bool mipmapped = false);
+	AllocatedImage create_image(void* data, VkExtent3D size, VkFormat format, VkImageUsageFlags usage, bool mipmapped = false);
+	void destroy_image(const AllocatedImage& img);
 private:
 	void init_vulkan();
 	void init_swapchain();
@@ -133,6 +147,7 @@ private:
 	void draw_geometry(VkCommandBuffer cmd);
 
 	void init_descriptors();
+	void init_default_data();
 
 	void init_imgui();
 };
