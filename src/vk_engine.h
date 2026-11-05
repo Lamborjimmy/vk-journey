@@ -58,11 +58,35 @@ struct GLTFMetallic_Roughness {
 	void clear_resources(VkDevice device);
 	MaterialInstance write_material(VkDevice device, MaterialPass pass, const MaterialResources& resources, DescriptorAllocatorGrowable& descriptorAllocator);
 };
+
+struct MeshNode : public Node {
+
+	std::shared_ptr<MeshAsset> mesh;
+
+	virtual void Draw(const glm::mat4& topMatrix, DrawContext& ctx) override;
+};
+struct RenderObject {
+	uint32_t indexCount;
+	uint32_t firstIndex;
+	VkBuffer indexBuffer;
+
+	MaterialInstance* material;
+
+	glm::mat4 transform;
+	VkDeviceAddress vertexBufferAddress;
+};
+
+struct DrawContext {
+	std::vector<RenderObject> OpaqueSurfaces;
+};
 constexpr unsigned int FRAME_OVERLAP = 2;
 
 class VulkanEngine
 {
 public:
+	DrawContext mainDrawContext;
+	std::unordered_map<std::string, std::shared_ptr<Node>> loadedNodes;
+
 	MaterialInstance defaultData;
 	GLTFMetallic_Roughness metalRoughMaterial;
 
@@ -155,6 +179,8 @@ public:
 	// run main loop
 	void run();
 	void draw_imgui(VkCommandBuffer cmd, VkImageView targetImageView);
+
+	void update_scene();
 
 	AllocatedImage create_image(VkExtent3D size, VkFormat format, VkImageUsageFlags usage, bool mipmapped = false);
 	AllocatedImage create_image(void* data, VkExtent3D size, VkFormat format, VkImageUsageFlags usage, bool mipmapped = false);
