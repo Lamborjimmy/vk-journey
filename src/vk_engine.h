@@ -86,6 +86,8 @@ class VulkanEngine
 {
 public:
 	Camera mainCamera;
+	std::unordered_map<std::string, std::shared_ptr<LoadedGLTF>> loadedScenes;
+
 	DrawContext mainDrawContext;
 	std::unordered_map<std::string, std::shared_ptr<Node>> loadedNodes;
 

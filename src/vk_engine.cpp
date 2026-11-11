@@ -56,10 +56,17 @@ void VulkanEngine::init()
     // everything went fine
     _isInitialized = true;
     mainCamera.velocity = glm::vec3(0.f);
-    mainCamera.position = glm::vec3(0, 0, 5);
+    mainCamera.position = glm::vec3(30.f, -00.f, -085.f);
 
     mainCamera.pitch = 0;
     mainCamera.yaw = 0;
+
+    std::string structurePath = { ENGINE_ROOT_PATH "\\assets\\structure.glb" };
+    auto structureFile = loadGltf(this, structurePath);
+
+    assert(structureFile.has_value());
+
+    loadedScenes["structure"] = *structureFile;
 }
 
 void VulkanEngine::init_vulkan()
@@ -726,6 +733,7 @@ void VulkanEngine::cleanup()
     {
         metalRoughMaterial.clear_resources(_device);
         vkDeviceWaitIdle(_device);
+        loadedScenes.clear();
         for (int i = 0; i < FRAME_OVERLAP; i++)
         {
             vkDestroyCommandPool(_device, _frames[i]._commandPool, nullptr);
@@ -986,6 +994,7 @@ void VulkanEngine::update_scene()
 
         loadedNodes["Cube"]->Draw(translation * scale, mainDrawContext);
     }
+    loadedScenes["structure"]->Draw(glm::mat4{ 1.f }, mainDrawContext);
     mainCamera.update();
 
     sceneData.view = mainCamera.getViewMatrix();
