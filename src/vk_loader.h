@@ -8,10 +8,17 @@ struct GLTFMaterial {
     MaterialInstance data;
 };
 
+struct Bounds {
+    glm::vec3 origin;
+    float sphereRadius;
+    glm::vec3 extents;
+};
+
 struct GeoSurface
 {
     uint32_t startIndex;
     uint32_t count;
+    Bounds bounds;
     std::shared_ptr<GLTFMaterial> material;
 };
 
@@ -21,6 +28,7 @@ struct MeshAsset
     std::vector<GeoSurface> surfaces;
     GPUMeshBuffers meshBuffers;
 };
+
 class VulkanEngine;
 std::optional<std::vector<std::shared_ptr<MeshAsset>>> loadGltfMeshes(VulkanEngine *engine, std::filesystem::path filePath);
 
